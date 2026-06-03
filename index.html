@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>neoav.in</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            :root {
+                --bg: #ffffff;
+                --fg: #1e1e4a;
+                --muted: #8888aa;
+                --rule-nav: #ff3192;
+                --mono: "Roboto Mono", "Fira Mono", monospace;
+            }
+
+            body {
+                background: var(--bg);
+                color: var(--fg);
+                font-family: var(--mono);
+                padding: 2rem 2.5rem;
+            }
+
+            nav {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+            }
+
+            nav .wordmark {
+                font-size: 0.95rem;
+                font-weight: 700;
+                color: var(--fg);
+                text-decoration: none;
+            }
+
+            nav ul {
+                list-style: none;
+                display: flex;
+                gap: 2rem;
+            }
+
+            nav ul a {
+                font-size: 0.88rem;
+                font-weight: 400;
+                color: var(--muted);
+                text-decoration: none;
+            }
+
+            nav ul a.active {
+                color: var(--fg);
+                font-weight: 700;
+            }
+
+            nav ul a:hover {
+                color: var(--fg);
+            }
+
+            hr {
+                border: none;
+                border-top: 2.5px solid var(--rule-nav);
+                margin: 0.85rem 0 2rem;
+            }
+
+            main img {
+                display: block;
+                width: 100%;
+                height: auto;
+                opacity: 0.2;
+            }
+        </style>
+    </head>
+    <body>
+        <nav>
+            <a class="wordmark" href="/">neoav.in</a>
+            <ul>
+                <li><a href="/" class="active">about</a></li>
+            </ul>
+        </nav>
+
+        <hr />
+
+        <main>
+            <img src="ascii-art.png" alt="" />
+        </main>
+    </body>
+</html>
