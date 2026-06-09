@@ -20,10 +20,10 @@
             }
 
             :root {
-                --bg: #ffffff;
-                --fg: #1e1e4a;
-                --muted: #8888aa;
-                --rule-nav: #ff3192;
+                --bg: #000000;
+                --fg: #00ff41;
+                --muted: #00aa2a;
+                --rule-nav: #00ff41;
                 --mono: "Roboto Mono", "Fira Mono", monospace;
             }
 
@@ -32,6 +32,9 @@
                 color: var(--fg);
                 font-family: var(--mono);
                 padding: 2rem 2.5rem;
+                height: 100dvh;
+                display: flex;
+                flex-direction: column;
             }
 
             nav {
@@ -75,11 +78,17 @@
                 margin: 0.85rem 0 2rem;
             }
 
-            main img {
-                display: block;
+            main {
+                flex: 1;
+                min-height: 0;
+            }
+
+            #matrix {
+                position: fixed;
+                inset: 0;
                 width: 100%;
-                height: auto;
-                opacity: 0.2;
+                height: 100%;
+                z-index: -1;
             }
         </style>
     </head>
@@ -94,7 +103,119 @@
         <hr />
 
         <main>
-            <img src="ascii-art.png" alt="" />
+            <canvas id="matrix"></canvas>
         </main>
+
+        <script>
+        (function () {
+            const canvas = document.getElementById('matrix');
+            const ctx = canvas.getContext('2d');
+
+            const CHARS =
+                'アイウエオカキクケコサシスセソタチツテトナニヌネノ' +
+                'ハヒフヘホマミムメモヤユヨラリルレロワヲン' +
+                'ァィゥェォッャュョ0123456789';
+
+            const FS = 8;    // font size px
+            const COL_W = 10; // column spacing px (FS + 25% padding)
+            const FPS = 4;
+            const DECAY = 0.88;      // glow falloff per frame
+            const PROPAGATE = 0.84;  // glow passed to row below
+            const SPARKS = 0.25;     // fraction of cells sparked per frame
+
+            const MOUSE_R = 6; // highlight radius in cells
+
+            let cols, rows, grid, glow;
+            let mouseCol = -99, mouseRow = -99;
+
+            window.addEventListener('mousemove', (e) => {
+                mouseCol = Math.floor(e.clientX / COL_W);
+                mouseRow = Math.floor(e.clientY / FS);
+            });
+
+            function randChar() { return CHARS[Math.random() * CHARS.length | 0]; }
+
+            function init() {
+                const dpr = window.devicePixelRatio || 1;
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+                canvas.width = w * dpr;
+                canvas.height = h * dpr;
+                ctx.scale(dpr, dpr);
+
+                cols = Math.floor(w / COL_W);
+                rows = Math.floor(h / FS);
+
+                grid = Array.from({ length: cols }, () =>
+                    Array.from({ length: rows }, randChar)
+                );
+                glow = Array.from({ length: cols }, () => new Float32Array(rows));
+            }
+
+            function draw() {
+                const w = canvas.clientWidth;
+                const h = canvas.clientHeight;
+                ctx.clearRect(0, 0, w, h);
+                ctx.font = `${FS}px "Hiragino Kaku Gothic Pro","Yu Gothic","Roboto Mono",monospace`;
+                ctx.textBaseline = 'top';
+
+                // Spark random cells with random energy → variable trail lengths
+                const numSparks = Math.ceil(cols * rows * SPARKS * 0.03);
+                for (let i = 0; i < numSparks; i++) {
+                    const c = Math.random() * cols | 0;
+                    const r = Math.random() * rows | 0;
+                    // Random energy: low = short trail (2–3 rows), high = long trail (15–20 rows)
+                    glow[c][r] = Math.max(glow[c][r], 0.05 + Math.random() * Math.random());
+                }
+
+                for (let c = 0; c < cols; c++) {
+                    // Propagate downward then decay
+                    for (let r = rows - 1; r >= 0; r--) {
+                        if (r > 0 && glow[c][r - 1] > 0.05) {
+                            glow[c][r] = Math.max(glow[c][r], glow[c][r - 1] * PROPAGATE);
+                        }
+                        glow[c][r] *= DECAY;
+                    }
+
+                    // Render column
+                    for (let r = 0; r < rows; r++) {
+                        const g = glow[c][r];
+                        if (g > 0.02) {
+                            // Bright highlight: dim green → bright light-green
+                            const R = Math.round(g * 160);
+                            const G = Math.round(160 + g * 95);
+                            const B = Math.round(g * 150);
+                            ctx.fillStyle = `rgba(${R},${G},${B},${Math.min(1, 0.15 + g).toFixed(2)})`;
+                            if (g > 0.5 && Math.random() < 0.06) grid[c][r] = randChar();
+                        } else {
+                            // Base: dim green, always visible
+                            ctx.fillStyle = 'rgba(80,255,120,0.22)';
+                        }
+                        ctx.fillText(grid[c][r], c * COL_W, r * FS);
+
+                        // Orange mouse highlight
+                        const dc = c - mouseCol, dr = r - mouseRow;
+                        const dist = Math.sqrt(dc * dc + dr * dr);
+                        if (dist < MOUSE_R) {
+                            const a = Math.pow(1 - dist / MOUSE_R, 2);
+                            ctx.fillStyle = `rgba(255,140,0,${a.toFixed(2)})`;
+                            ctx.fillText(grid[c][r], c * COL_W, r * FS);
+                        }
+                    }
+                }
+
+            }
+
+            init();
+
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(init, 120);
+            });
+
+            setInterval(draw, 1000 / FPS);
+        })();
+        </script>
     </body>
 </html>
